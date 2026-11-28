@@ -1,7 +1,6 @@
 package com.library.demo
 
 import com.library.model.*
-import com.library.util.*
 
 fun runDemos(library: Library, cleanCode: PrintedBook) {
     println("\n═══════════════════════════════════════")
@@ -34,7 +33,7 @@ fun runDemos(library: Library, cleanCode: PrintedBook) {
 }
 
 private fun demoSearchResults(library: Library) {
-    val classics = library.search { it.year < 1950u }
+    val classics = library.search { it.year < 1950 }
     println("Классика (до 1950): ${classics.map { it.title }}")
 
     val cheap = library.search { it.price.amount < 500 }
@@ -43,35 +42,36 @@ private fun demoSearchResults(library: Library) {
     val byAuthor = library.search { it.author == "Л. Толстой" }
     println("Толстой: ${byAuthor.map { it.title }}")
 
-    val combo = library.search { it.genre == Genre.FICTION && it.year > 2000u }
+    val combo = library.search { it.genre == Genre.FICTION && it.year > 2000 }
     println("Fiction после 2000: ${combo.map { it.title }}")
 }
 
 private fun demoScopeFunctionDemos(library: Library) {
-
-    val newBook = PrintedBook("Test", "Тест", 2020, Money(100.0), 1, pages = 100,
-        isbn = null, genre = Genre.PROGRAMMING, tags = setOf("test")).apply {
+    PrintedBook(
+        "Test", "Тест", 2020, Money(100.0), 1, pages = 100,
+        isbn = null, genre = Genre.PROGRAMMING, tags = setOf("test")
+    ).apply {
         println("Создана (apply): $title")
     }
 
-    val book01 = library.findByIsbn("9785916719892")?.let {
+    library.findByIsbn("9785916719892")?.let {
         println("Найдена книга (let): ${it.title}")
     }
 
-    val book02 = library.findByIsbn("9785916719892")?.run {
-        println("Найдена книга (run): ${this.title}")
+    library.findByIsbn("9785916719892")?.run {
+        println("Найдена книга (run): $title")
     }
 
     val book03 = library.findByIsbn("9785916719892")
-    val text03 = with(book03) {
+    with(book03) {
         println("Найдена книга (with): ${this?.title}")
     }
 
-    val book04 = library.findByIsbn("9785916719892")?.apply {
-        println("Найдена книга (apply): ${this.title}")
+    library.findByIsbn("9785916719892")?.apply {
+        println("Найдена книга (apply): $title")
     }
 
-    val book05 = library.findByIsbn("9785916719892")?.also {
+    library.findByIsbn("9785916719892")?.also {
         println("Найдена книга (also): ${it.title}")
     }
 
@@ -89,14 +89,16 @@ private fun demoScopeFunctionDemos(library: Library) {
 }
 
 private fun demoTotalPages(library: Library) {
-    val totalPages = library.mapBooks { (it as? PrintedBook)?.pages?.toInt() ?: 0 }.sum()
+    val totalPages = library.mapBooks { (it as? PrintedBook)?.pages ?: 0 }.sum()
     println("Всего страниц (mapBooks): $totalPages")
 }
 
 private fun demoUnusedTestObjects() {
     val libTest = Library("Test")
-    val cleanCodeTest = PrintedBook("Чистый код", "Р. Мартин", 2008, Money(1290.0), 0, pages = 464,
-        isbn = "9785916719892", genre = Genre.PROGRAMMING, tags = setOf("код", "паттерны"))
+    val cleanCodeTest = PrintedBook(
+        "Чистый код", "Р. Мартин", 2008, Money(1290.0), 0, pages = 464,
+        isbn = "9785916719892", genre = Genre.PROGRAMMING, tags = setOf("код", "паттерны")
+    )
     println("Тестовая библиотека: ${libTest.name}, тестовая книга: ${cleanCodeTest.title}")
 }
 
@@ -105,7 +107,7 @@ private fun demoTryResults() {
         input.toInt().also {
             if (it !in 1450..2100) throw IllegalArgumentException("Год $it вне диапазона")
         }
-    } catch (e: NumberFormatException) {
+    } catch (_: NumberFormatException) {
         println("Не число: $input")
         null
     } catch (e: IllegalArgumentException) {
@@ -120,19 +122,10 @@ private fun demoTryResults() {
     println("Невалидный год (try-as-expression): $bad")
 }
 
-// Старая версия addBook (require) — вытеснена явными исключениями:
-//fun addBook(book: Book) {
-//    books.add(book)
-//    book.isbn?.let { isbn ->
-//        require(isbn !in byIsbn) { "Книга с ISBN $isbn уже есть в каталоге" }
-//        byIsbn[isbn] = book
-//    }
-//}
-
 private fun demoLibraryMethods(library: Library) {
     println("По жанрам (countByGenre): ${library.countByGenre()}")
     println("По жанрам (countByGenre2): ${library.countByGenre2()}")
-    
+
     val testIsbn = "9785916719892"
     println("hasIsbn($testIsbn): ${library.hasIsbn(testIsbn)}")
     println("hasIsbn(nonexistent): ${library.hasIsbn("0000000000000")}")
@@ -143,8 +136,7 @@ private fun demoRemoveBook(library: Library, cleanCode: PrintedBook) {
     library.removeBook(cleanCode)
     println("Книг после удаления: ${library.size}")
 
-    library.books.add(cleanCode)
-    cleanCode.isbn?.let { library.byIsbn[it] = cleanCode }
+    library.addBook(cleanCode)
     println("Книг после возврата: ${library.size}")
 }
 
@@ -154,6 +146,7 @@ private fun demoAudioBook() {
         author = "Л. Толстой",
         year = 2005,
         price = Money(500.0),
+        initialCopies = 1,
         durationMinutes = 2880,
         narrator = "Иван Иванов"
     )
