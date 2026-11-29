@@ -15,7 +15,7 @@
 | 09 | 1.enum Genre<br>2.sealed LoanResult<br>3.data Money<br>4.object Registry<br>5.companion |✓| [10](https://github.com/gruqo/library/pull/10) |   |
 | 10 | 1.Library<br>2.Тэги Set<br>3.ISBN Map<br>4.Map<Genre, List><br>5.Полки-массив<br>6.main() | ✓ | [11](https://github.com/gruqo/library/pull/11) |  |
 | 11 | 1.Предикаты/фильтры<br>2.filterIsInstance<br>3.Группировка<br>4.fold<br>5.Comparable<br>6.ArrayDeque | ✓ | [12](https://github.com/gruqo/library/pull/12) |  |
-| 12 | 1.Функции как параметры<br>2.Function references<br>3.Scope‑функции — каждая по разу<br>4.Чистый scope‑function кейс: ?.let<br>5.Высшего порядка: «передать что делать» |  | [XX]() |  |
+| 12 | 1.Функции как параметры<br>2.Function references<br>3.Scope‑функции — каждая по разу<br>4.Чистый scope‑function кейс: ?.let<br>5.Высшего порядка: «передать что делать» | ✓ | [13](https://github.com/gruqo/library/pull/13) |  |
 | 13 | 1.Иерархия доменных исключений<br>2.Использование исключений в Library<br>3.require для валидации в cleanIsbn<br>4.try как выражение<br>5.use для ресурсов<br>6.Демонстрация в main() |  | [XX]() |  |
 | 14 | 1.Сохранить каталог в TSV<br>2.Загрузить каталог из TSV<br>3.Round‑trip: сохранили → загрузили → сравнили<br>5.Создание директориии backup<br>6.Обход директории |  | [XX]() |  |
 | 15 | 1.Извлечение ISBN из произвольного текста<br>2.Валидация email пользователей<br>3.Поиск книг по запросу с подсветкой<br>4.Парсинг строки с автором и инициалами<br>5.StringBuilder через buildString { } |  | [XX]() |  |
