@@ -10,6 +10,7 @@ import com.library.util.cleanIsbn
 import com.library.util.isValidIsbn
 import com.library.util.parseIsbn
 import com.library.util.parseIsbnExplicit
+import com.library.util.safelyParseYear
 
 fun main() {
     val library = Library("Городская библиотека №1", rows = 3, cols = 5)
@@ -205,18 +206,6 @@ fun main() {
     val totalPages = library.mapBooks { (it as? PrintedBook)?.pages ?: 0 }.sum()
     println("Всего страниц в печатных книгах: $totalPages")
 
-    fun safelyParseYear(input: String): Int? = try {
-        input.toInt().also {
-            if (it !in Book.MIN_YEAR..Book.MAX_YEAR) throw IllegalArgumentException("Год $it вне диапазона")
-        }
-    } catch (_: NumberFormatException) {
-        println("Не число: $input")
-        null
-    } catch (e: IllegalArgumentException) {
-        println("Логическая ошибка: ${e.message}")
-        null
-    }
-
     println("\n--- ДЗ-13: доменные исключения ---")
     try {
         library.addBook(cleanCode)
@@ -237,9 +226,15 @@ fun main() {
     }
 
     try {
+        parseIsbn("abc")
+    } catch (e: InvalidIsbnException) {
+        println("parseIsbn(\"abc\"): ${e.message}")
+    }
+
+    try {
         parseIsbnExplicit("abc")
     } catch (e: InvalidIsbnException) {
-        println("Ожидаемая ошибка: ${e.message}")
+        println("parseIsbnExplicit(\"abc\"): ${e.message}")
     }
     println("parseIsbn(\"978-1-61729-329-0\"): ${parseIsbn("978-1-61729-329-0")}")
 

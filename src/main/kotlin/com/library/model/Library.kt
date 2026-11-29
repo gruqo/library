@@ -101,10 +101,12 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
             .take(n)
 
     fun totalCatalogValue(): Double =
-        books.fold(0.0) { acc, book -> acc + book.price.amount * book.copiesInStock }
+        books.filter { it.copiesInStock != Int.MAX_VALUE }
+            .fold(0.0) { acc, book -> acc + book.price.amount * book.copiesInStock }
 
     fun totalCatalogValue2(): Double =
-        books.sumOf { it.price.amount * it.copiesInStock }
+        books.filter { it.copiesInStock != Int.MAX_VALUE }
+            .sumOf { it.price.amount * it.copiesInStock }
 
     fun allPrintedBooks(): List<PrintedBook> = books.filterIsInstance<PrintedBook>()
 

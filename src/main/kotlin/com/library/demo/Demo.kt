@@ -1,6 +1,7 @@
 package com.library.demo
 
 import com.library.model.*
+import com.library.util.safelyParseYear
 
 fun runDemos(library: Library, cleanCode: PrintedBook) {
     println("\n═══════════════════════════════════════")
@@ -62,9 +63,8 @@ private fun demoScopeFunctionDemos(library: Library) {
         println("Найдена книга (run): $title")
     }
 
-    val book03 = library.findByIsbn("9785916719892")
-    with(book03) {
-        println("Найдена книга (with): ${this?.title}")
+    with(library.getByIsbn("9785916719892")) {
+        println("Найдена книга (with): $title")
     }
 
     library.findByIsbn("9785916719892")?.apply {
@@ -78,11 +78,11 @@ private fun demoScopeFunctionDemos(library: Library) {
     val titleLength: Int? = library.findByIsbn("9785916719892")?.let { it.title.length }
     println("Длина названия (let): $titleLength")
 
-    val cardText = with(library.findByIsbn("9785916719892")) {
+    val cardText = with(library.getByIsbn("9785916719892")) {
         """
-        ${this?.title}
-        ${this?.author}, ${this?.year}
-        Цена: ${this?.price}
+        $title
+        $author, $year
+        Цена: $price
         """.trimIndent()
     }
     println("Карточка (with): $cardText")
@@ -103,18 +103,6 @@ private fun demoUnusedTestObjects() {
 }
 
 private fun demoTryResults() {
-    fun safelyParseYear(input: String): Int? = try {
-        input.toInt().also {
-            if (it !in 1450..2100) throw IllegalArgumentException("Год $it вне диапазона")
-        }
-    } catch (_: NumberFormatException) {
-        println("Не число: $input")
-        null
-    } catch (e: IllegalArgumentException) {
-        println("Логическая ошибка: ${e.message}")
-        null
-    }
-
     val year = safelyParseYear("2008")
     println("Год (try-as-expression): $year")
 
