@@ -1,8 +1,16 @@
 package com.library
 
+import com.library.demo.runDemos
+import com.library.error.BookAlreadyExistsException
+import com.library.error.BookNotFoundException
+import com.library.error.InvalidIsbnException
+import com.library.error.NotAvailableException
 import com.library.model.*
 import com.library.util.cleanIsbn
 import com.library.util.isValidIsbn
+import com.library.util.parseIsbn
+import com.library.util.parseIsbnExplicit
+import com.library.util.safelyParseYear
 
 fun main() {
     val library = Library("Городская библиотека №1", rows = 3, cols = 5)
@@ -197,4 +205,46 @@ fun main() {
     library.forEachBook { println("- ${it.title} (${it.year})") }
     val totalPages = library.mapBooks { (it as? PrintedBook)?.pages ?: 0 }.sum()
     println("Всего страниц в печатных книгах: $totalPages")
+
+    println("\n--- ДЗ-13: доменные исключения ---")
+    try {
+        library.addBook(cleanCode)
+    } catch (e: BookAlreadyExistsException) {
+        println("Ожидаемая ошибка: ${e.message}")
+    }
+
+    try {
+        library.getByIsbn("0000000000000")
+    } catch (e: BookNotFoundException) {
+        println("Ожидаемая ошибка: ${e.message}, ISBN был: ${e.isbn}")
+    }
+
+    try {
+        library.lendOrThrow(cleanCode)
+    } catch (e: NotAvailableException) {
+        println("Ожидаемая ошибка: ${e.message}")
+    }
+
+    try {
+        parseIsbn("abc")
+    } catch (e: InvalidIsbnException) {
+        println("parseIsbn(\"abc\"): ${e.message}")
+    }
+
+    try {
+        parseIsbnExplicit("abc")
+    } catch (e: InvalidIsbnException) {
+        println("parseIsbnExplicit(\"abc\"): ${e.message}")
+    }
+    println("parseIsbn(\"978-1-61729-329-0\"): ${parseIsbn("978-1-61729-329-0")}")
+
+    println("\n--- ДЗ-13: try как выражение ---")
+    println("Год из «2008»: ${safelyParseYear("2008")}")
+    println("Год из «xyz»: ${safelyParseYear("xyz")}")
+    println("Год из «3000»: ${safelyParseYear("3000")}")
+
+    println("\n--- ДЗ-13: use для ресурсов ---")
+    println(library.exportToString())
+
+    runDemos(library, cleanCode)
 }

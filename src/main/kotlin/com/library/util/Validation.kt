@@ -5,6 +5,9 @@ import com.library.common.PAGES_THICKNESS_BIG
 import com.library.common.PAGES_THICKNESS_STANDARD
 import com.library.common.PAGES_THICKNESS_THIN
 import com.library.common.PAGES_THICKNESS_VERY_BIG
+import com.library.common.YEAR_END
+import com.library.common.YEAR_START
+import com.library.error.InvalidIsbnException
 
 // ========== AUTHOR ==========
 fun authorSplit(fullName: String): String {
@@ -45,7 +48,42 @@ fun isValidIsbn(isbn: String): Boolean {
 }
 
 fun describeIsbn(isbn: String?): String {
-    if (isbn == null) return "ISBN отсутствует"
-    if (isbn.isBlank()) return "ISBN отсутствует"
-    return "Длина ${isbn.length}, GS1 префикс ${isbn.substring(0, 3)}"
+    if (isbn.isNullOrBlank()) return "ISBN отсутствует"
+    return "Длина ${isbn.length}, GS1 префикс ${isbn.take(3)}"
+}
+
+fun safelyParseYear(input: String): Int? = try {
+    input.toInt().also {
+        if (it !in YEAR_START..YEAR_END) throw IllegalArgumentException("Год $it вне диапазона")
+    }
+} catch (_: NumberFormatException) {
+    println("Не число: $input")
+    null
+} catch (e: IllegalArgumentException) {
+    println("Логическая ошибка: ${e.message}")
+    null
+}
+
+fun parseIsbn(raw: String): String {
+    val cleaned = cleanIsbn(raw)
+    require(cleaned.length == ISBN_13_QUANTITY) {
+        throw InvalidIsbnException(raw, "ожидаемая длина $ISBN_13_QUANTITY, получено ${cleaned.length}")
+    }
+    require(cleaned.all { it.isDigit() }) {
+        throw InvalidIsbnException(raw, "содержит нецифровые символы")
+    }
+    require(isValidIsbn(cleaned)) {
+        throw InvalidIsbnException(raw, "контрольная сумма не сходится")
+    }
+    return cleaned
+}
+
+fun parseIsbnExplicit(raw: String): String {
+    val cleaned = cleanIsbn(raw)
+    if (cleaned.length != ISBN_13_QUANTITY) {
+        throw InvalidIsbnException(raw, "длина ${cleaned.length}, нужна $ISBN_13_QUANTITY")
+    }
+    if (!cleaned.all { it.isDigit() }) throw InvalidIsbnException(raw, "не только цифры")
+    if (!isValidIsbn(cleaned)) throw InvalidIsbnException(raw, "плохая контрольная сумма")
+    return cleaned
 }

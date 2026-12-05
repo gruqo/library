@@ -1,5 +1,10 @@
 package com.library.model
 
+import com.library.error.BookAlreadyExistsException
+import com.library.error.BookNotFoundException
+import com.library.error.NotAvailableException
+import java.io.StringWriter
+
 class Library(val name: String, rows: Int = 5, cols: Int = 10) {
     private val books: MutableList<Book> = mutableListOf()
     private val byIsbn = mutableMapOf<String, Book>()
@@ -15,7 +20,7 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
 
     fun addBook(book: Book) {
         book.isbn?.let { isbn ->
-            require(isbn !in byIsbn) { "Книга с ISBN $isbn уже есть в каталоге" }
+            if (isbn in byIsbn) throw BookAlreadyExistsException(isbn)
             byIsbn[isbn] = book
         }
         books.add(book)
@@ -23,6 +28,17 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
 
     fun findByIsbn(isbn: String): Book? = byIsbn[isbn]
     fun hasIsbn(isbn: String): Boolean = isbn in byIsbn
+
+    fun getByIsbn(isbn: String): Book =
+        byIsbn[isbn] ?: throw BookNotFoundException(isbn)
+
+    fun lendOrThrow(book: Book) {
+        when (val result = book.lend()) {
+            is LoanResult.Success -> Unit
+            is LoanResult.NotAvailable -> throw NotAvailableException(book.title)
+            else -> error("Unexpected result: $result")
+        }
+    }
 
     fun removeBook(book: Book): Boolean {
         val removed = books.remove(book)
@@ -85,10 +101,12 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
             .take(n)
 
     fun totalCatalogValue(): Double =
-        books.fold(0.0) { acc, book -> acc + book.price.amount * book.copiesInStock }
+        books.filter { it.copiesInStock != Int.MAX_VALUE }
+            .fold(0.0) { acc, book -> acc + book.price.amount * book.copiesInStock }
 
     fun totalCatalogValue2(): Double =
-        books.sumOf { it.price.amount * it.copiesInStock }
+        books.filter { it.copiesInStock != Int.MAX_VALUE }
+            .sumOf { it.price.amount * it.copiesInStock }
 
     fun allPrintedBooks(): List<PrintedBook> = books.filterIsInstance<PrintedBook>()
 
@@ -99,4 +117,12 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
     }
 
     fun <R> mapBooks(transform: (Book) -> R): List<R> = books.map(transform)
+
+    fun exportToString(): String = StringWriter().use { writer ->
+        writer.write("# Каталог: $name\n")
+        for (book in all()) {
+            writer.write("${book.isbn ?: "no-isbn"}\t${book.title}\t${book.author}\t${book.year}\n")
+        }
+        writer.toString()
+    }
 }
