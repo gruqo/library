@@ -4,6 +4,7 @@ import com.library.error.BookAlreadyExistsException
 import com.library.error.BookNotFoundException
 import com.library.error.CatalogCorruptedException
 import com.library.error.NotAvailableException
+import java.io.EOFException
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.StringWriter
@@ -154,12 +155,13 @@ fun Library.saveToTsv(path: Path) {
     path.writeLines(listOf(header.joinToString("\t")) + rows)
 }
 
-fun Library.loadLibraryFromTsv(name: String, path: Path): Library {
-    if (!path.exists()) throw CatalogCorruptedException("Файл $path не найден", FileNotFoundException(path.toString()))
+fun loadLibraryFromTsv(name: String, path: Path): Library {
+    if (!path.exists()) {
+        throw CatalogCorruptedException("Файл $path не найден", FileNotFoundException(path.toString()))
+    }
     val lines = path.readLines()
-    if (lines.isEmpty()) throw CatalogCorruptedException("Файл пуст", Exception())
+    if (lines.isEmpty()) throw CatalogCorruptedException("Файл пуст", EOFException())
     val library = Library(name)
-    // первая строка — заголовок, пропускаем
     for ((index, line) in lines.drop(1).withIndex()) {
         val cols = line.split("\t")
         try {
@@ -201,7 +203,9 @@ fun Library.loadLibraryFromTsv(name: String, path: Path): Library {
                     Money(priceStr.toDouble()),
                     durationMinutes = 0,
                     narrator = "неизвестный",
-                    initialCopies = copiesStr.toInt()
+                    initialCopies = copiesStr.toInt(),
+                    isbn = isbn.ifBlank { null },
+                    genre = Genre.fromString(genreStr)
                 )
                 else -> error("Неизвестный тип: $type")
             }

@@ -11,7 +11,7 @@ import com.library.util.isValidIsbn
 import com.library.util.parseIsbn
 import com.library.util.parseIsbnExplicit
 import com.library.util.safelyParseYear
-import kotlin.io.path.Path
+import kotlin.io.path.*
 
 fun main() {
     val library = Library("Городская библиотека №1", rows = 3, cols = 5)
@@ -279,26 +279,32 @@ fun main() {
         )
     }
 
-    val customPath = "project_files_output"
+    val customPath = Path("project_files_output")
     val fileName = "library.tsv"
-    val fullPathToFile = "$customPath/$fileName"
+    val fullPathToFile = customPath.resolve(fileName)
+    customPath.createDirectories()
 
-    original.saveToTsv(Path(fullPathToFile))
-    val loaded = library.loadLibraryFromTsv("Loaded", Path(fullPathToFile))
+    original.saveToTsv(fullPathToFile)
+    val loaded = loadLibraryFromTsv("Loaded", fullPathToFile)
     println("Оригинал: ${original.size} книг, после загрузки: ${loaded.size}")
     loaded.all().forEach {
         println(" - ${it.title} (${it.year})")
     }
 
     println()
-    println("Книг Толстого: ${countLinesContaining(Path(fullPathToFile), "Толстой")}")
+    println("Книг Толстого: ${countLinesContaining(fullPathToFile, "Толстой")}")
 
     println()
-    library.saveWithBackup(Path(fullPathToFile))
+    original.saveWithBackup(fullPathToFile)
+
+    val backupDir = customPath.resolve("backups")
+    println()
+    listBackups(backupDir)
+
+    val zipPath = customPath.resolve("library.zip")
+    println()
+    library.exportZip(zipPath)
 
     println()
-    listBackups(Path("$customPath/backups"))
-
-    println()
-    library.exportZip(Path("$customPath/library.zip"))
+    listZipContents(zipPath)
 }
