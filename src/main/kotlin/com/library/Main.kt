@@ -11,6 +11,7 @@ import com.library.util.isValidIsbn
 import com.library.util.parseIsbn
 import com.library.util.parseIsbnExplicit
 import com.library.util.safelyParseYear
+import kotlin.io.path.*
 
 fun main() {
     val library = Library("Городская библиотека №1", rows = 3, cols = 5)
@@ -247,4 +248,63 @@ fun main() {
     println(library.exportToString())
 
     runDemos(library, cleanCode)
+
+    println("\n--- ДЗ-14: сохранение и загрузка TSV ---")
+    val original = Library("Original").apply {
+        addBook(
+            PrintedBook(
+                "Чистый код",
+                "Р. Мартин",
+                2008,
+                Money(1290.0),
+                3,
+                pages = 464,
+                isbn = "9785916719892",
+                genre = Genre.PROGRAMMING,
+                tags = emptySet()
+            )
+        )
+        addBook(
+            PrintedBook(
+                "Война и мир",
+                "Л. Толстой",
+                1869,
+                Money(750.0),
+                2,
+                pages = 1225,
+                isbn = "9785170123469",
+                genre = Genre.FICTION,
+                tags = emptySet()
+            )
+        )
+    }
+
+    val customPath = Path("project_files_output")
+    val fileName = "library.tsv"
+    val fullPathToFile = customPath.resolve(fileName)
+    customPath.createDirectories()
+
+    original.saveToTsv(fullPathToFile)
+    val loaded = loadLibraryFromTsv("Loaded", fullPathToFile)
+    println("Оригинал: ${original.size} книг, после загрузки: ${loaded.size}")
+    loaded.all().forEach {
+        println(" - ${it.title} (${it.year})")
+    }
+
+    println()
+    println("Книг Толстого: ${countLinesContaining(fullPathToFile, "Толстой")}")
+
+    println()
+    original.saveWithBackup(fullPathToFile)
+
+    val backupDir = customPath.resolve("backups")
+    println()
+    listBackups(backupDir)
+
+    val zipPath = customPath.resolve("library.zip")
+    println()
+    library.exportZip(zipPath)
+
+    println()
+    listZipContents(zipPath)
 }
