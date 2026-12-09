@@ -122,6 +122,17 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
 
     fun search(predicate: (Book) -> Boolean): List<Book> = books.filter(predicate)
 
+    fun searchHighlighted(query: String): List<String> {
+        val regex = Regex(Regex.escape(query), RegexOption.IGNORE_CASE)
+        return books
+            .filter { regex.containsMatchIn(it.title) || regex.containsMatchIn(it.author) }
+            .map { book ->
+                val highlightedTitle = regex.replace(book.title) { match -> "[${match.value}]" }
+                val highlightedAuthor = regex.replace(book.author) { match -> "[${match.value}]" }
+                "$highlightedTitle — $highlightedAuthor"
+            }
+    }
+
     fun forEachBook(action: (Book) -> Unit) {
         books.forEach(action)
     }
@@ -135,6 +146,19 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
         }
         writer.toString()
     }
+}
+
+fun Library.report(): String = buildString {
+    val width = 36
+    appendLine("╔" + "═".repeat(width + 2) + "╗")
+    appendLine("║ " + "Каталог: ${name}".padEnd(width) + " ║")
+    appendLine("╠" + "═".repeat(width + 2) + "╣")
+    for (book in all().sortedBy { it.title }) {
+        appendLine("║ " + book.title.take(30).padEnd(30) + " " + "%5d".format(book.year) + " ║")
+    }
+    appendLine("╠" + "═".repeat(width + 2) + "╣")
+    appendLine("║ " + "Всего книг: $size".padEnd(width) + " ║")
+    appendLine("╚" + "═".repeat(width + 2) + "╝")
 }
 
 fun Library.saveToTsv(path: Path) {
