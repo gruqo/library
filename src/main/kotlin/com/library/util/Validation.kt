@@ -21,11 +21,9 @@ fun authorSplit(fullName: String): String {
 }
 
 fun extractLastName(author: String): String {
-    // 1. "Фамилия, Имя" — берём до запятой
     Regex("""^([^,]+),""").find(author)?.let { return it.groupValues[1].trim() }
-    // 2. "Имя Фамилия" или "Имя Отчество Фамилия" — последнее слово, если оно не инициал
     val tokens = author.trim().split(Regex("\\s+"))
-    return tokens.last { !it.matches(Regex("""[A-ZА-ЯЁ]\.?""")) } // пропускаем "Л." как инициал
+    return tokens.last { !it.matches(Regex("""(?:[A-ZА-ЯЁ]\.?)+""")) }
 }
 
 // ========== PAGES ==========
@@ -94,4 +92,11 @@ fun parseIsbnExplicit(raw: String): String {
     if (!cleaned.all { it.isDigit() }) throw InvalidIsbnException(raw, "не только цифры")
     if (!isValidIsbn(cleaned)) throw InvalidIsbnException(raw, "плохая контрольная сумма")
     return cleaned
+}
+
+fun extractIsbns(text: String): List<String> {
+    val pattern = Regex("""(?:97[89])(?:[-\s]?\d){10}""")
+    return pattern.findAll(text)
+        .map { it.value.replace(Regex("[-\\s]"), "") } // нормализуем
+        .toList()
 }

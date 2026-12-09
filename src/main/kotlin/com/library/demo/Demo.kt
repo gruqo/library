@@ -1,6 +1,7 @@
 package com.library.demo
 
 import com.library.model.*
+import com.library.util.extractIsbns
 import com.library.util.extractLastName
 import com.library.util.safelyParseYear
 
@@ -160,13 +161,6 @@ private fun demoAudioBook() {
     println("Длительность: ${audio.durationMinutes} мин")
 }
 
-fun extractIsbns(text: String): List<String> {
- val pattern = Regex("""(?:97[89])(?:[-\s]?\d){10}""")
-    return pattern.findAll(text)
-        .map { it.value.replace(Regex("[-\\s]"), "") } // нормализуем
-        .toList()
-}
-
 private fun demoExtractIsbns() {
     val texts = listOf(
         "Серия: Бестселлеры O'Reilly. ISBN: 978-5-91671-989-2. Страниц: 464.",
@@ -176,7 +170,8 @@ private fun demoExtractIsbns() {
     )
     for (text in texts) {
         val found = extractIsbns(text)
-        println("  Вход: \"${text.take(40)}...\" → Найдено: ${if (found.isEmpty()) "нет" else found}")
+        val shown = if (text.length > 40) text.take(40) + "..." else text
+        println("  Вход: \"$shown\" → Найдено: ${if (found.isEmpty()) "нет" else found}")
     }
 }
 
@@ -192,7 +187,7 @@ private fun demoLibraryUser() {
 }
 
 private fun demoSearchHighlighted(library: Library) {
-    println("Поиск 'кот': ${library.searchHighlighted("кот")}")
+    println("Поиск 'kot': ${library.searchHighlighted("kot")}")
     println("Поиск 'толстой': ${library.searchHighlighted("толстой")}")
 }
 
