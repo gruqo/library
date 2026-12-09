@@ -4,7 +4,6 @@ interface Loanable {
     val isAvailable: Boolean
     fun lend(): LoanResult
     fun returnCopy()
-
     fun describeAvailability(): String =
         if (isAvailable) "Доступно для выдачи" else "Все экземпляры на руках"
 }

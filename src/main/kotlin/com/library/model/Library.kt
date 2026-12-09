@@ -1,23 +1,32 @@
 package com.library.model
 
-import com.library.error.*
+import com.library.error.BookAlreadyExistsException
+import com.library.error.BookNotFoundException
+import com.library.error.CatalogCorruptedException
+import com.library.error.NotAvailableException
 import com.library.notify.Notifier
-import java.io.FileOutputStream
+import java.io.EOFException
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.StringWriter
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.*
 
-
-class Library(val name: String, rows: Int = 5, cols: Int = 5, private val notifier: Notifier? = null) {
-    internal val books: MutableList<Book> = mutableListOf()
-    internal val byIsbn = mutableMapOf<String, Book>()
+class Library(
+    val name: String,
+    rows: Int = 5,
+    cols: Int = 10,
+    private val notifier: Notifier? = null,
+) {
+    private val books: MutableList<Book> = mutableListOf()
+    private val byIsbn = mutableMapOf<String, Book>()
 
     private val reservationQueue: ArrayDeque<Pair<String, Book>> = ArrayDeque()
+
     fun reserve(userName: String, book: Book) {
         reservationQueue.addLast(userName to book)
         println("$userName поставлен в очередь на «${book.title}»")
@@ -25,12 +34,12 @@ class Library(val name: String, rows: Int = 5, cols: Int = 5, private val notifi
     fun nextReservation(): Pair<String, Book>? = reservationQueue.removeFirstOrNull()
     fun queueSize(): Int = reservationQueue.size
 
-
     fun addBook(book: Book) {
         book.isbn?.let { isbn ->
-            if (isbn in byIsbn) throw BookAlreadyExistsException(isbn) }
+            if (isbn in byIsbn) throw BookAlreadyExistsException(isbn)
+            byIsbn[isbn] = book
+        }
         books.add(book)
-        book.isbn?.let { byIsbn[it] = book }
         notifier?.bookAdded(book.title)
     }
 
@@ -42,15 +51,20 @@ class Library(val name: String, rows: Int = 5, cols: Int = 5, private val notifi
 
     fun lendOrThrow(book: Book) {
         when (val result = book.lend()) {
-            is LoanResult.Success -> { /* ok */ }is LoanResult.NotAvailable -> throw NotAvailableException(book.title) else -> error("Unexpected result: $result")
+            is LoanResult.Success -> Unit
+            is LoanResult.NotAvailable -> throw NotAvailableException(book.title)
+            else -> error("Unexpected result: $result")
         }
     }
 
-    fun removeBook(book: Book): Boolean = books.remove(book)
+    fun removeBook(book: Book): Boolean {
+        val removed = books.remove(book)
+        if (removed) book.isbn?.let { byIsbn.remove(it) }
+        return removed
+    }
     val size: Int get() = books.size
     fun all(): List<Book> = books.toList()
     override fun toString(): String = "Библиотека «$name» ($size книг)"
-
 
     fun byGenre(): Map<Genre, List<Book>> = books.groupBy { it.genre }
     fun countByGenre(): Map<Genre, Int> = books.groupBy { it.genre }.mapValues { (_, list) -> list.size }
@@ -66,7 +80,7 @@ class Library(val name: String, rows: Int = 5, cols: Int = 5, private val notifi
     fun printShelves() {
         for ((rowIdx, row) in shelves.withIndex()) {
             print("Ряд $rowIdx: ")
-            for (cell in row) print(if (cell == null) ".%-8s".format("") else "%-8s".format(cell.take(8)))
+            for (cell in row) print(if (cell == null) ". " else "□ ")
             println()
         }
     }
@@ -103,11 +117,13 @@ class Library(val name: String, rows: Int = 5, cols: Int = 5, private val notifi
             .sortedByDescending { it.second }
             .take(n)
 
-    fun totalCatalogValue1(): Double =
-        books.fold(0.0) { acc, book -> acc + book.price.amount * book.copiesInStock }
+    fun totalCatalogValue(): Double =
+        books.filter { it.copiesInStock != Int.MAX_VALUE }
+            .fold(0.0) { acc, book -> acc + book.price.amount * book.copiesInStock }
 
     fun totalCatalogValue2(): Double =
-        books.sumOf { it.price.amount * it.copiesInStock }
+        books.filter { it.copiesInStock != Int.MAX_VALUE }
+            .sumOf { it.price.amount * it.copiesInStock }
 
     fun allPrintedBooks(): List<PrintedBook> = books.filterIsInstance<PrintedBook>()
 
@@ -124,7 +140,6 @@ class Library(val name: String, rows: Int = 5, cols: Int = 5, private val notifi
             }
     }
 
-
     fun forEachBook(action: (Book) -> Unit) {
         books.forEach(action)
     }
@@ -137,8 +152,7 @@ class Library(val name: String, rows: Int = 5, cols: Int = 5, private val notifi
             writer.write("${book.isbn ?: "no-isbn"}\t${book.title}\t${book.author}\t${book.year}\n")
         }
         writer.toString()
-   }
-
+    }
 }
 
 fun Library.report(): String = buildString {
@@ -147,7 +161,7 @@ fun Library.report(): String = buildString {
     appendLine("║ " + "Каталог: ${name}".padEnd(width) + " ║")
     appendLine("╠" + "═".repeat(width + 2) + "╣")
     for (book in all().sortedBy { it.title }) {
-        appendLine("║ " + book.title.take(30).padEnd(30) + " " + "%5d".format(book.year.toInt()) + " ║")
+        appendLine("║ " + book.title.take(30).padEnd(30) + " " + "%5d".format(book.year) + " ║")
     }
     appendLine("╠" + "═".repeat(width + 2) + "╣")
     appendLine("║ " + "Всего книг: $size".padEnd(width) + " ║")
@@ -157,9 +171,10 @@ fun Library.report(): String = buildString {
 fun Library.saveToTsv(path: Path) {
     val header = listOf("type", "title", "author", "year", "price", "copies", "isbn", "genre")
 
-    val rows = books.map { book ->
+    val rows = all().map { book ->
         listOf(
-            book::class.simpleName ?: "Book",book.title,
+            book::class.simpleName ?: "Book",
+            book.title,
             book.author,
             book.year.toString(),
             book.price.amount.toString(),
@@ -171,12 +186,13 @@ fun Library.saveToTsv(path: Path) {
     path.writeLines(listOf(header.joinToString("\t")) + rows)
 }
 
-fun Library.loadLibraryFromTsv(name: String, path: Path): Library {
-    if (!path.exists()) throw CatalogCorruptedException("Файл $path не найден", FileNotFoundException(path.toString()))
+fun loadLibraryFromTsv(name: String, path: Path): Library {
+    if (!path.exists()) {
+        throw CatalogCorruptedException("Файл $path не найден", FileNotFoundException(path.toString()))
+    }
     val lines = path.readLines()
-    if (lines.isEmpty()) throw CatalogCorruptedException("Файл пуст", Exception())
+    if (lines.isEmpty()) throw CatalogCorruptedException("Файл пуст", EOFException())
     val library = Library(name)
-    // первая строка — заголовок, пропускаем
     for ((index, line) in lines.drop(1).withIndex()) {
         val cols = line.split("\t")
         try {
@@ -206,7 +222,6 @@ fun Library.loadLibraryFromTsv(name: String, path: Path): Library {
                     author,
                     yearStr.toInt(),
                     Money(priceStr.toDouble()),
-                    pages = 100,
                     sizeMb = 0.0,
                     format = "неизвестный",
                     isbn = isbn.ifBlank { null },
@@ -219,21 +234,26 @@ fun Library.loadLibraryFromTsv(name: String, path: Path): Library {
                     Money(priceStr.toDouble()),
                     durationMinutes = 0,
                     narrator = "неизвестный",
-                    initialCopies = copiesStr.toInt()
+                    initialCopies = copiesStr.toInt(),
+                    isbn = isbn.ifBlank { null },
+                    genre = Genre.fromString(genreStr)
                 )
-                else -> error("Неизвестный тип: $type") }
-            library.addBook(book) }
-        catch (e: Exception) {
-            throw CatalogCorruptedException("Ошибка в строке ${index + 2}: «$line»", e) }
+                else -> error("Неизвестный тип: $type")
+            }
+            library.addBook(book)
+        } catch (e: Exception) {
+            throw CatalogCorruptedException("Ошибка в строке ${index + 2}: «$line»", e)
+        }
     }
     return library
 }
 
 fun countLinesContaining(path: Path, substring: String): Int =
-   path.useLines { lines -> lines.count {
-       it.contains(substring, ignoreCase = true)
-   }}
-
+    path.useLines { lines ->
+        lines.count {
+            it.contains(substring, ignoreCase = true)
+        }
+    }
 
 fun Library.saveWithBackup(path: Path) {
     if (path.exists()) {
@@ -247,10 +267,10 @@ fun Library.saveWithBackup(path: Path) {
     saveToTsv(path)
 }
 
-fun  listBackups(dir: Path) {
+fun listBackups(dir: Path) {
     if (!dir.exists()) {
-      println("Нет backup'ов")
-      return
+        println("Нет backup'ов")
+        return
     }
     dir.toFile().walkTopDown()
         .filter { it.isFile && it.extension == "tsv" }
@@ -258,13 +278,13 @@ fun  listBackups(dir: Path) {
         .forEach { f -> println("${f.name}\t${f.length()} bytes") }
 }
 
-
-
 fun Library.exportZip(zipPath: Path) {
     ZipOutputStream(FileOutputStream(zipPath.toFile())).use { zip ->
+        // 1. README
         zip.putNextEntry(ZipEntry("README.txt"))
         zip.write("Каталог: $name\nВсего книг: $size\n".toByteArray())
         zip.closeEntry()
+        // 2. TSV
         zip.putNextEntry(ZipEntry("library.tsv"))
         val tempTsv = Files.createTempFile("library", ".tsv")
         saveToTsv(tempTsv)
@@ -274,7 +294,6 @@ fun Library.exportZip(zipPath: Path) {
     }
     println("Архив: ${zipPath.toAbsolutePath()}")
 }
-
 
 fun listZipContents(zipPath: Path) {
     ZipFile(zipPath.toFile()).use { zip ->
