@@ -61,7 +61,7 @@ class LibraryTest {
     @DisplayName("Поиск по предикату возвращает корректные книги")
     fun searchPredicate() {
         library.addBook(sampleBook)
-        val results = library.search { it.year > 2000u }
+        val results = library.search { it.year > 2000 }
         assertEquals(1, results.size)
     }
 }

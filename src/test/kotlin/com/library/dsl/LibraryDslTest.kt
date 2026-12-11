@@ -24,7 +24,7 @@ class LibraryDslTest {
         assertEquals(2, lib.size)
         assertEquals("Чистый код", lib.all()[0].title)
         assertEquals("Р. Мартин", lib.all()[0].author)
-        assertEquals(464, lib.all()[0].pages.toInt())
-        assertEquals(100, lib.all()[1].pages.toInt())
+        assertEquals(464, (lib.all()[0] as PrintedBook).pages)
+        assertEquals(100, (lib.all()[1] as PrintedBook).pages)
     }
 }

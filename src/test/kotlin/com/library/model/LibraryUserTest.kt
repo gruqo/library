@@ -8,13 +8,15 @@ import kotlin.test.assertEquals
 class LibraryUserTest {
     @ParameterizedTest
     @MethodSource("emailCases")
-    fun email(email: String, expected: Boolean) {
+    fun `email валидируется корректно`(email: String, expected: Boolean) {
         assertEquals(expected, LibraryUser.isValidEmail(email))
     }
+
     companion object {
         @JvmStatic
         fun emailCases() = listOf(
-            Arguments.of("ann@example.com", true),Arguments.of("user.name+tag@sub.example.com", true),
+            Arguments.of("ann@example.com", true),
+            Arguments.of("user.name+tag@sub.example.com", true),
             Arguments.of("not-an-email", false),
             Arguments.of("@example.com", false),
             Arguments.of("user@", false),
@@ -23,6 +25,3 @@ class LibraryUserTest {
         )
     }
 }
-//    Здесь:
-//    •@MethodSource ссылается на функцию по имени в companionobject.
-//    •@JvmStatic — обязательно, иначе JUnit не найдёт.

@@ -12,14 +12,16 @@ class IsbnTest {
     @CsvSource(
         "978-5-91671-989-5, 9785916719895",
         "9785916719895, 9785916719895",
-        "978 5 916 71 989 5, 9785916719895"
+        "978 5 916 71 989 5, 9785916719895",
+        "'  978 5 916 71 989 5  ', 9785916719895"
     )
-    fun cleanIsbn (input: String, expected: String) {
+    fun `cleanIsbn убирает разделители и пробелы по краям`(input: String, expected: String) {
         assertEquals(expected, parseIsbnExplicit(input))
     }
+
     @ParameterizedTest
     @ValueSource(strings = ["abc", "12345", "978-5-91671-989-X", ""])
-    fun isbnTest (input: String) {
+    fun `некорректный ISBN вызывает исключение`(input: String) {
         assertThrows<InvalidIsbnException> {
             parseIsbnExplicit(input)
         }
