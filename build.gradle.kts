@@ -6,6 +6,10 @@ plugins {
 group = "com.library"
 version = "0.1.0-SNAPSHOT"
 
+kotlin {
+    jvmToolchain(21)
+}
+
 repositories {
     mavenCentral()
 }
@@ -22,7 +26,4 @@ tasks.test {
 
 application {
     mainClass.set("com.library.MainKt")
-    kotlin {
-        jvmToolchain(21)
-    }
 }
