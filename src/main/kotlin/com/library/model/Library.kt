@@ -4,6 +4,7 @@ import com.library.error.BookAlreadyExistsException
 import com.library.error.BookNotFoundException
 import com.library.error.CatalogCorruptedException
 import com.library.error.NotAvailableException
+import com.library.notify.Notifier
 import java.io.EOFException
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -15,7 +16,12 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.*
 
-class Library(val name: String, rows: Int = 5, cols: Int = 10) {
+class Library(
+    val name: String,
+    rows: Int = 5,
+    cols: Int = 10,
+    private val notifier: Notifier? = null,
+) {
     private val books: MutableList<Book> = mutableListOf()
     private val byIsbn = mutableMapOf<String, Book>()
 
@@ -34,6 +40,7 @@ class Library(val name: String, rows: Int = 5, cols: Int = 10) {
             byIsbn[isbn] = book
         }
         books.add(book)
+        notifier?.bookAdded(book.title)
     }
 
     fun findByIsbn(isbn: String): Book? = byIsbn[isbn]
