@@ -64,4 +64,22 @@ class LibraryTest {
         val results = library.search { it.year > 2000 }
         assertEquals(1, results.size)
     }
+
+    @Test
+    @DisplayName("Кэш genreCount сбрасывается после удаления книги")
+    fun genreCountIsResetAfterRemoveBook() {
+        val warAndPeace = PrintedBook(
+            "Война и мир", "Л. Толстой", 1869, Money(750.0), 2, pages = 1225,
+            isbn = "9785170123469", genre = Genre.FICTION, tags = emptySet()
+        )
+        library.addBook(sampleBook)
+        library.addBook(warAndPeace)
+
+        assertEquals(mapOf(Genre.PROGRAMMING to 1, Genre.FICTION to 1), library.genreCount)
+
+        library.removeBook(warAndPeace)
+
+        assertEquals(1, library.size)
+        assertEquals(mapOf(Genre.PROGRAMMING to 1), library.genreCount)
+    }
 }

@@ -316,14 +316,13 @@ private fun demoDslMarker() {
     }
     println("Создано через configure-DSL: ${lib.size} книг")
     lib.all().forEach { println("  - ${it.title} (${it.category})") }
-    // @DslMarker в действии: вложенный book { } внутри book { } запрещён компилятором.
-    // НЕ РАСКОММЕНТИРОВАТЬ — это демонстрирует ошибку @DslMarker (receiver ambiguity):
-    // val bad = library("Bad") {
-    //     book {
-    //         title = "X"
-    //         book { // КОМПИЛЯТОР ЗАПРЕЩАЕТ: 'book' ambiguous между LibraryBuilder и BookBuilder
-    //             title = "Y"
-    //         }
-    //     }
-    // }
+        /*
+         * !!! НЕ РАСКОММЕНТИРОВАТЬ — это демо @DslMarker
+         *book {
+         *    title = "X"
+         *    book { ОШИБКА: 'fun book(...)' cannot be called in this context with an implicit receiver
+         *        title = "Y"
+         *     }
+         *}
+         */
 }

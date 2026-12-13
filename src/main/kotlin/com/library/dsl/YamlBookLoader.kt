@@ -24,7 +24,7 @@ private fun buildPrintedBook(map: Map<*, *>): PrintedBook = PrintedBook(
     price = Money((map["price"] as? Number)?.toDouble() ?: 0.0),
     initialCopies = (map["copies"] as? Number)?.toInt() ?: 1,
     pages = (map["pages"] as? Number)?.toInt() ?: 100,
-    isbn = map["isbn"] as? String,
+    isbn = readIsbn(map),
     genre = Genre.fromString(map["genre"] as? String),
     tags = (map["tags"] as? List<*>)?.map { it.toString() }?.toSet() ?: emptySet()
 )
@@ -36,7 +36,7 @@ private fun buildEBook(map: Map<*, *>): EBook = EBook(
     price = Money((map["price"] as? Number)?.toDouble() ?: 0.0),
     sizeMb = (map["sizeMb"] as? Number)?.toDouble() ?: 0.0,
     format = map["format"] as? String ?: "PDF",
-    isbn = map["isbn"] as? String,
+    isbn = readIsbn(map),
     genre = Genre.fromString(map["genre"] as? String)
 )
 
@@ -47,5 +47,9 @@ private fun buildAudioBook(map: Map<*, *>): AudioBook = AudioBook(
     price = Money((map["price"] as? Number)?.toDouble() ?: 0.0),
     initialCopies = (map["copies"] as? Number)?.toInt() ?: 1,
     durationMinutes = (map["durationMinutes"] as? Number)?.toInt() ?: 0,
-    narrator = map["narrator"] as? String ?: ""
+    narrator = map["narrator"] as? String ?: "",
+    isbn = readIsbn(map)
 )
+
+private fun readIsbn(map: Map<*, *>): String? =
+    map["isbn"]?.let { it as? String ?: error("ISBN нужно писать в кавычках: $it") }

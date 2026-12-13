@@ -60,7 +60,10 @@ class Library(
 
     fun removeBook(book: Book): Boolean {
         val removed = books.remove(book)
-        if (removed) book.isbn?.let { byIsbn.remove(it) }
+        if (removed) {
+            book.isbn?.let { byIsbn.remove(it) }
+            genreCountDelegate.reset()
+        }
         return removed
     }
     val size: Int get() = books.size

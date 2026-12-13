@@ -97,6 +97,6 @@ fun parseIsbnExplicit(raw: String): String {
 fun extractIsbns(text: String): List<String> {
     val pattern = Regex("""(?:97[89])(?:[-\s]?\d){10}""")
     return pattern.findAll(text)
-        .map { it.value.replace(Regex("[-\\s]"), "") } // нормализуем
+        .map { it.value.replace(Regex("[-\\s]"), "") }
         .toList()
 }
