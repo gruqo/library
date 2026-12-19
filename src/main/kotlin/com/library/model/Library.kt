@@ -41,6 +41,7 @@ class Library(
         }
         books.add(book)
         notifier?.bookAdded(book.title)
+        genreCountDelegate.reset()
     }
 
     fun findByIsbn(isbn: String): Book? = byIsbn[isbn]
@@ -59,7 +60,10 @@ class Library(
 
     fun removeBook(book: Book): Boolean {
         val removed = books.remove(book)
-        if (removed) book.isbn?.let { byIsbn.remove(it) }
+        if (removed) {
+            book.isbn?.let { byIsbn.remove(it) }
+            genreCountDelegate.reset()
+        }
         return removed
     }
     val size: Int get() = books.size
@@ -152,6 +156,23 @@ class Library(
             writer.write("${book.isbn ?: "no-isbn"}\t${book.title}\t${book.author}\t${book.year}\n")
         }
         writer.toString()
+    }
+
+    private val genreCountDelegate = Memoized {
+        println("[Memo] Computing genre counts...")
+        books.groupingBy { it.genre }.eachCount()
+    }
+    val genreCount: Map<Genre, Int> by genreCountDelegate
+
+    val authorIndex: Map<String, List<Book>> by lazy {
+        println("[Lazy] Computing authorIndex...")
+        books.groupBy { it.author }
+    }
+
+    lateinit var defaultLoanPolicy: LoanPolicy
+    fun lend(book: Book): LoanResult {
+        check(::defaultLoanPolicy.isInitialized) { "Loan policy not configured" }
+        return book.lend()
     }
 }
 
